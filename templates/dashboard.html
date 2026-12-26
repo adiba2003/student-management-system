@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+{% if mode == 'admin' %}
+  <div class="section-header">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h2 class="section-title">Admin Overview</h2>
+        <span class="live-pill"><span class="live-dot"></span>LIVE <span id="liveClock"></span></span>
+      </div>
+      <p>Real-time academic, attendance, and financial summary for {{ current_term }}.</p>
+    </div>
+    <div class="actions-row">
+      <a href="{{ url_for('student_new') }}" class="btn btn-primary">+ Add Student</a>
+      <a href="{{ url_for('fee_new') }}" class="btn btn-secondary">+ Create Invoice</a>
+    </div>
+  </div>
+
+  <div class="stats-grid" data-live-dashboard="admin">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value" id="statTotalStudents">{{ stats.total_students }}</div>
+        <div class="stat-sub"><span id="statActiveStudents">{{ stats.active_students }}</span> active</div>
+      </div>
+      <div class="stat-icon icon-indigo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Faculty &amp; Courses</div>
+        <div class="stat-value" id="statTotalCourses">{{ stats.total_courses }}</div>
+        <div class="stat-sub"><span id="statTotalTeachers">{{ stats.total_teachers }}</span> teachers assigned</div>
+      </div>
+      <div class="stat-icon icon-sky">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Avg Attendance</div>
+        <div class="stat-value" id="statAvgAttendance">{{ stats.avg_attendance }}%</div>
+        <div class="stat-sub">Present + Late ratio</div>
+      </div>
+      <div class="stat-icon icon-emerald">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Pending Fees</div>
+        <div class="stat-value" id="statPendingFees">{{ currency }}{{ "{:,.0f}".format(stats.pending_fees) }}</div>
+        <div class="stat-sub">Collected: <span id="statCollectedFees">{{ currency }}{{ "{:,.0f}".format(stats.collected_fees) }}</span></div>
+      </div>
+      <div class="stat-icon icon-amber">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Department Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Students by Department</h3>
+        <a href="{{ url_for('students_list') }}" class="btn btn-ghost btn-sm">View all</a>
+      </div>
+      {% set max_dept = (dept_stats | map(attribute='student_count') | max) or 1 %}
+      <div class="bar-list">
+        {% for d in dept_stats %}
+        <div class="bar-row">
+          <span class="bar-label">{{ d.code }}</span>
+          <div class="progress">
+            <div class="progress-bar" style="width: {{ ((d.student_count / max_dept) * 100) | round }}%;"></div>
+          </div>
+          <span class="bar-count">{{ d.student_count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Grade Distribution Chart -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Grade Distribution</h3>
+        <a href="{{ url_for('grades_enter') }}" class="btn btn-ghost btn-sm">Manage grades</a>
+      </div>
+      {% set max_g = (grade_dist | map(attribute='count') | max) or 1 %}
+      <div class="col-chart">
+        {% for g in grade_dist %}
+        <div class="col-item">
+          <span class="col-val">{{ g.count }}</span>
+          <div class="col-bar" style="height: {{ ((g.count / max_g) * 115) | round }}px;"></div>
+          <span class="col-lbl">{{ g.grade }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card card-flush">
+      <div class="card-header">
+        <h3 class="card-title">Recent Students</h3>
+        <a href="{{ url_for('students_list') }}" class="btn btn-ghost btn-sm">All students</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Dept</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for s in recent_students %}
+            <tr>
+              <td class="mono"><a href="{{ url_for('student_detail', id=s.id) }}">{{ s.student_id }}</a></td>
+              <td>{{ s.full_name }}</td>
+              <td><span class="badge badge-indigo">{{ s.dept_code or '-' }}</span></td>
+              <td>
+                <span class="badge {% if s.status == 'Active' %}badge-success{% elif s.status == 'Graduated' %}badge-info{% else %}badge-warning{% endif %}">{{ s.status }}</span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-state">No students yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card card-flush">
+      <div class="card-header">
+        <h3 class="card-title">Pending &amp; Overdue Invoices</h3>
+        <a href="{{ url_for('fees_list') }}" class="btn btn-ghost btn-sm">All invoices</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Invoice</th><th>Student</th><th>Balance</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for f in overdue_invoices %}
+            <tr>
+              <td class="mono">{{ f.invoice_no }}</td>
+              <td>{{ f.student_name }}</td>
+              <td class="mono">{{ currency }}{{ "{:,.0f}".format(f.amount_due - f.amount_paid) }}</td>
+              <td>
+                <span class="badge {% if f.status == 'Overdue' %}badge-danger{% elif f.status == 'Partial' %}badge-warning{% else %}badge-neutral{% endif %}">{{ f.status }}</span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-state">All invoices are cleared!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Activity Feed -->
+  <div class="card card-flush">
+    <div class="card-header">
+      <h3 class="card-title">Live Activity Feed</h3>
+      <span class="badge badge-success">Auto-syncs every 5s</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Action</th><th>Details</th><th>By</th><th>Time</th></tr></thead>
+        <tbody id="liveActivityBody">
+          {% for log in recent_logs %}
+          <tr>
+            <td><strong>{{ log.action }}</strong></td>
+            <td>{{ log.details or '—' }}</td>
+            <td>{{ log.actor_name }} <span class="badge badge-neutral" style="text-transform:capitalize;">{{ log.actor_role }}</span></td>
+            <td class="mono" style="color:var(--text-muted);">{{ log.created_at }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-state">No activity recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+{% elif mode == 'teacher' %}
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Welcome, {{ current_user.full_name }}</h2>
+      <p>{{ teacher.designation if teacher else 'Faculty' }} &bull; Manage attendance and grades for your assigned courses.</p>
+    </div>
+    <div class="actions-row">
+      <a href="{{ url_for('attendance_mark') }}" class="btn btn-primary">Take Attendance</a>
+      <a href="{{ url_for('grades_enter') }}" class="btn btn-secondary">Enter Grades</a>
+    </div>
+  </div>
+
+  {% if teacher %}
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div><div class="stat-label">Assigned Courses</div><div class="stat-value">{{ stats.course_count }}</div></div>
+      <div class="stat-icon icon-indigo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+    </div>
+    <div class="stat-card">
+      <div><div class="stat-label">Enrolled Students</div><div class="stat-value">{{ stats.student_count }}</div></div>
+      <div class="stat-icon icon-sky"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+    </div>
+    <div class="stat-card">
+      <div><div class="stat-label">Avg Attendance</div><div class="stat-value">{{ stats.avg_attendance }}%</div></div>
+      <div class="stat-icon icon-emerald"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11 3 3L22 4"/></svg></div>
+    </div>
+    <div class="stat-card">
+      <div><div class="stat-label">Grades Recorded</div><div class="stat-value">{{ stats.graded_count }}</div></div>
+      <div class="stat-icon icon-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+    </div>
+  </div>
+
+  <div class="card card-flush">
+    <div class="card-header"><h3 class="card-title">My Assigned Courses</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Course Title</th><th>Dept</th><th>Students</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for c in courses %}
+          <tr>
+            <td class="mono"><a href="{{ url_for('course_detail', id=c.id) }}">{{ c.code }}</a></td>
+            <td>{{ c.title }}</td>
+            <td><span class="badge badge-indigo">{{ c.dept_code }}</span></td>
+            <td>{{ c.student_count }}</td>
+            <td>
+              <div class="actions-row">
+                <a href="{{ url_for('attendance_mark', course_id=c.id) }}" class="btn btn-secondary btn-sm">Attendance</a>
+                <a href="{{ url_for('grades_enter', course_id=c.id) }}" class="btn btn-primary btn-sm">Grades</a>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-state">No courses assigned to you yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+{% else %}
+  <!-- Student Dashboard -->
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Welcome, {{ current_user.full_name }}</h2>
+      <p>{% if student %}{{ student.student_id }} &bull; {{ dept.name if dept else '' }} &bull; Semester {{ student.semester }}{% endif %}</p>
+    </div>
+    {% if student %}
+    <div class="actions-row">
+      <a href="{{ url_for('transcript') }}" class="btn btn-primary">View Transcript</a>
+      <a href="{{ url_for('fees_list') }}" class="btn btn-secondary">My Fees</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if student %}
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div><div class="stat-label">Cumulative GPA</div><div class="stat-value">{{ "{:.2f}".format(cgpa_data.cgpa) }}</div><div class="stat-sub">Out of 4.00</div></div>
+      <div class="stat-icon icon-indigo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
+    </div>
+    <div class="stat-card">
+      <div><div class="stat-label">Credits Earned</div><div class="stat-value">{{ "{:.1f}".format(cgpa_data.earned_credits) }}</div><div class="stat-sub">{{ cgpa_data.rows | length }} total enrollments</div></div>
+      <div class="stat-icon icon-sky"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+    </div>
+    <div class="stat-card">
+      <div><div class="stat-label">Attendance</div><div class="stat-value">{{ att_data.overall_pct }}%</div><div class="stat-sub">{{ att_data.attended }} / {{ att_data.total_classes }} classes</div></div>
+      <div class="stat-icon icon-emerald"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11 3 3L22 4"/></svg></div>
+    </div>
+    <div class="stat-card">
+      <div><div class="stat-label">Pending Fees</div><div class="stat-value">{{ currency }}{{ "{:,.0f}".format(pending_fees) }}</div><div class="stat-sub">Current balance due</div></div>
+      <div class="stat-icon icon-rose"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card card-flush">
+      <div class="card-header">
+        <h3 class="card-title">Course Attendance</h3>
+        <a href="{{ url_for('attendance_report') }}" class="btn btn-ghost btn-sm">Details</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Course</th><th>Term</th><th>Attended</th><th>%</th></tr></thead>
+          <tbody>
+            {% for c in att_data.courses %}
+            <tr>
+              <td><strong>{{ c.code }}</strong><div style="font-size:12px;color:var(--text-muted);">{{ c.title }}</div></td>
+              <td>{{ c.term }}</td>
+              <td>{{ c.present + c.late }}/{{ c.total }}</td>
+              <td>
+                <span class="badge {% if c.percentage >= 75 %}badge-success{% elif c.percentage >= 60 %}badge-warning{% else %}badge-danger{% endif %}">{{ c.percentage }}%</span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-state">No courses enrolled yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card card-flush">
+      <div class="card-header">
+        <h3 class="card-title">Recent Fee Invoices</h3>
+        <a href="{{ url_for('fees_list') }}" class="btn btn-ghost btn-sm">All fees</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Invoice</th><th>Category</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for f in recent_fees %}
+            <tr>
+              <td class="mono"><a href="{{ url_for('fee_receipt', id=f.id) }}">{{ f.invoice_no }}</a></td>
+              <td>{{ f.category }}</td>
+              <td class="mono">{{ currency }}{{ "{:,.0f}".format(f.amount_due) }}</td>
+              <td><span class="badge {% if f.status == 'Paid' %}badge-success{% elif f.status == 'Partial' %}badge-warning{% elif f.status == 'Overdue' %}badge-danger{% else %}badge-neutral{% endif %}">{{ f.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-state">No fee records found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

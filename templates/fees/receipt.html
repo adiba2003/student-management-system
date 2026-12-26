@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Receipt — {{ inv.invoice_no }}{% endblock %}
+{% block page_title %}Fee Receipt{% endblock %}
+
+{% block content %}
+<div class="actions-row no-print" style="max-width:760px;margin:0 auto 16px;justify-content:space-between;">
+  <a href="{{ url_for('fees_list') }}" class="btn btn-secondary">&larr; Back to Fees</a>
+  <button type="button" class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+</div>
+
+<div class="print-doc" style="max-width:760px;">
+  <div class="print-doc-header">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <div class="brand-mark" style="width:32px;height:32px;font-size:14px;">E</div>
+        <strong style="font-size:19px;">{{ app_name }}</strong>
+      </div>
+      <div style="color:var(--text-muted);font-size:13px;">{{ institution_name }}</div>
+      <div style="font-weight:700;margin-top:8px;font-size:14px;text-transform:uppercase;letter-spacing:0.06em;">Payment Receipt / Invoice</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="mono" style="font-size:15px;">{{ inv.invoice_no }}</div>
+      <div style="margin-top:6px;">
+        <span class="badge {% if inv.status == 'Paid' %}badge-success{% elif inv.status == 'Partial' %}badge-warning{% elif inv.status == 'Overdue' %}badge-danger{% else %}badge-neutral{% endif %}" style="font-size:13px;padding:5px 12px;">{{ inv.status }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-grid" style="margin-bottom:24px;">
+    <div class="info-item"><div class="k">Student Name</div><div class="v">{{ inv.student_name }}</div></div>
+    <div class="info-item"><div class="k">Student ID</div><div class="v mono">{{ inv.roll_no }}</div></div>
+    <div class="info-item"><div class="k">Department</div><div class="v">{{ inv.dept_name or '—' }}</div></div>
+    <div class="info-item"><div class="k">Term</div><div class="v">{{ inv.term }}</div></div>
+    <div class="info-item"><div class="k">Due Date</div><div class="v mono">{{ inv.due_date }}</div></div>
+    <div class="info-item"><div class="k">Payment Date</div><div class="v mono">{{ inv.paid_date or '—' }}</div></div>
+  </div>
+
+  <table>
+    <thead><tr><th>Description</th><th>Method</th><th style="text-align:right;">Amount</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>{{ inv.category }}</strong>{% if inv.notes %}<div style="font-size:12px;color:var(--text-muted);">{{ inv.notes }}</div>{% endif %}</td>
+        <td>{{ inv.payment_method or '—' }}</td>
+        <td class="mono" style="text-align:right;">{{ currency }}{{ "{:,.2f}".format(inv.amount_due) }}</td>
+      </tr>
+      <tr>
+        <td colspan="2" style="text-align:right;font-weight:600;">Amount Paid</td>
+        <td class="mono" style="text-align:right;color:var(--success);font-weight:700;">{{ currency }}{{ "{:,.2f}".format(inv.amount_paid) }}</td>
+      </tr>
+      <tr>
+        <td colspan="2" style="text-align:right;font-weight:700;font-size:15px;">Remaining Balance</td>
+        <td class="mono" style="text-align:right;font-weight:800;font-size:15px;">{{ currency }}{{ "{:,.2f}".format(inv.amount_due - inv.amount_paid) }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="display:flex;justify-content:space-between;margin-top:42px;padding-top:14px;border-top:1px dashed var(--border);font-size:12px;color:var(--text-muted);">
+    <div>Printed on {{ today_iso }}</div>
+    <div>Accounts Office Signature</div>
+  </div>
+</div>
+{% endblock %}

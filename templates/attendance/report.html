@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Attendance Report{% endblock %}
+{% block page_title %}Attendance Report{% endblock %}
+
+{% block content %}
+{% if mode == 'student' %}
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">My Attendance Summary</h2>
+      <p>Overall attendance: <strong>{{ att_data.overall_pct }}%</strong> ({{ att_data.attended }} / {{ att_data.total_classes }} classes).</p>
+    </div>
+  </div>
+
+  <div class="card card-flush">
+    <div class="card-header"><h3 class="card-title">Course-wise Breakdown</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Course</th><th>Term</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance %</th></tr></thead>
+        <tbody>
+          {% for c in att_data.courses %}
+          <tr>
+            <td><strong>{{ c.code }}</strong> — {{ c.title }}</td>
+            <td>{{ c.term }}</td>
+            <td>{{ c.present }}</td>
+            <td>{{ c.late }}</td>
+            <td>{{ c.absent }}</td>
+            <td style="min-width:160px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="progress"><div class="progress-bar {% if c.percentage >= 75 %}good{% elif c.percentage >= 60 %}warn{% else %}bad{% endif %}" style="width:{{ c.percentage }}%;"></div></div>
+                <span class="mono">{{ c.percentage }}%</span>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty-state">No attendance records yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card card-flush">
+    <div class="card-header"><h3 class="card-title">Recent Attendance Log</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Course</th><th>Status</th><th>Remarks</th></tr></thead>
+        <tbody>
+          {% for h in history %}
+          <tr>
+            <td class="mono">{{ h.date }}</td>
+            <td><strong>{{ h.code }}</strong> — {{ h.title }}</td>
+            <td>
+              <span class="badge {% if h.status == 'Present' %}badge-success{% elif h.status == 'Late' %}badge-warning{% else %}badge-danger{% endif %}">{{ h.status }}</span>
+            </td>
+            <td>{{ h.remarks or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-state">No attendance sessions logged yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+{% else %}
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Course Attendance Report</h2>
+      <p>Track attendance rates and identify students below the 75% threshold.</p>
+    </div>
+    <div class="actions-row">
+      <button type="button" class="btn btn-secondary no-print" onclick="window.print()">Print Report</button>
+      <a href="{{ url_for('attendance_mark', course_id=selected_course.id if selected_course else None) }}" class="btn btn-primary no-print">Take Attendance</a>
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <form method="get" class="filter-bar">
+      <div class="form-group grow">
+        <label for="course_id">Select Course</label>
+        <select id="course_id" name="course_id" onchange="this.form.submit()">
+          {% for c in courses %}
+            <option value="{{ c.id }}" {% if selected_course and selected_course.id == c.id %}selected{% endif %}>{{ c.code }} — {{ c.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">View Report</button>
+    </form>
+  </div>
+
+  <div class="card card-flush">
+    <div class="card-header">
+      <h3 class="card-title">{% if selected_course %}{{ selected_course.code }} — {{ selected_course.title }}{% else %}Attendance Summary{% endif %}</h3>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Student ID</th><th>Name</th><th>Term</th><th>Present</th><th>Late</th><th>Absent</th><th>Total</th><th>Attendance %</th><th>Standing</th></tr>
+        </thead>
+        <tbody>
+          {% for r in summary %}
+          {% set tot = r.total_classes or 0 %}
+          {% set pct = (((r.present_count or 0) + (r.late_count or 0)) / tot * 100) | round(1) if tot > 0 else 0 %}
+          <tr>
+            <td class="mono"><a href="{{ url_for('student_detail', id=r.student_pk) }}">{{ r.student_id }}</a></td>
+            <td>{{ r.full_name }}</td>
+            <td>{{ r.term }}</td>
+            <td>{{ r.present_count or 0 }}</td>
+            <td>{{ r.late_count or 0 }}</td>
+            <td>{{ r.absent_count or 0 }}</td>
+            <td>{{ tot }}</td>
+            <td style="min-width:140px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="progress"><div class="progress-bar {% if pct >= 75 %}good{% elif pct >= 60 %}warn{% else %}bad{% endif %}" style="width:{{ pct }}%;"></div></div>
+                <span class="mono">{{ pct }}%</span>
+              </div>
+            </td>
+            <td>
+              {% if tot == 0 %}<span class="badge badge-neutral">No data</span>
+              {% elif pct >= 75 %}<span class="badge badge-success">Good</span>
+              {% elif pct >= 60 %}<span class="badge badge-warning">Warning</span>
+              {% else %}<span class="badge badge-danger">At Risk</span>{% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" class="empty-state">No enrollment records found for this course.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

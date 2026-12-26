@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Courses{% endblock %}
+{% block page_title %}Courses{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2 class="section-title">Courses ({{ courses | length }})</h2>
+    <p>{% if current_user.role == 'admin' %}Manage course catalog, instructor assignments, and enrollments.{% elif current_user.role == 'teacher' %}Courses assigned to you.{% else %}Your enrolled courses.{% endif %}</p>
+  </div>
+  {% if current_user.role == 'admin' %}
+  <a href="{{ url_for('course_new') }}" class="btn btn-primary">+ Add Course</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <form method="get" class="filter-bar">
+    <div class="form-group grow">
+      <label for="q">Search</label>
+      <input type="text" id="q" name="q" value="{{ filters.q }}" placeholder="Course code or title...">
+    </div>
+    <div class="form-group">
+      <label for="department_id">Department</label>
+      <select id="department_id" name="department_id">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if filters.department_id == d.id|string %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('courses_list') }}" class="btn btn-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="grid-3">
+  {% for c in courses %}
+  <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;margin-bottom:0;">
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span class="badge badge-indigo mono">{{ c.code }}</span>
+        <span style="font-size:12px;color:var(--text-muted);font-weight:600;">{{ c.credits }} credits &bull; Sem {{ c.semester }}</span>
+      </div>
+      <h3 style="margin:0 0 6px;font-size:16px;"><a href="{{ url_for('course_detail', id=c.id) }}" style="color:var(--text);">{{ c.title }}</a></h3>
+      <p style="font-size:13px;color:var(--text-muted);margin:0 0 14px;">{{ (c.description or 'No description provided.')[:110] }}{% if c.description and c.description|length > 110 %}...{% endif %}</p>
+    </div>
+    <div style="padding-top:12px;border-top:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:12px;">
+        <span><strong>Instructor:</strong> {{ c.teacher_name or 'TBA' }}</span>
+        <span class="badge badge-neutral">{{ c.enrolled_count }} students</span>
+      </div>
+      <div class="actions-row">
+        <a href="{{ url_for('course_detail', id=c.id) }}" class="btn btn-primary btn-sm">Open Course</a>
+        {% if current_user.role in ('admin', 'teacher') %}
+          <a href="{{ url_for('attendance_mark', course_id=c.id) }}" class="btn btn-secondary btn-sm">Attendance</a>
+          <a href="{{ url_for('grades_enter', course_id=c.id) }}" class="btn btn-secondary btn-sm">Grades</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty-state" style="grid-column:1 / -1;">
+    <h3>No courses found</h3>
+    <p>Try adjusting your search or ask an administrator to add courses.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

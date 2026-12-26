@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Course{% else %}Add Course{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Course{% else %}Create Course{% endif %}{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2 class="section-title">{% if is_edit %}Update Course{% else %}New Course{% endif %}</h2>
+    <p>Define course metadata and assign an instructor.</p>
+  </div>
+  <a href="{{ url_for('course_detail', id=course_pk) if is_edit else url_for('courses_list') }}" class="btn btn-secondary">&larr; Back</a>
+</div>
+
+<div class="card" style="max-width:780px;">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="code">Course Code *</label>
+        <input type="text" id="code" name="code" value="{{ course.code if course else '' }}" placeholder="e.g. CSE-301" required>
+      </div>
+      <div class="form-group">
+        <label for="credits">Credits *</label>
+        <input type="number" step="0.5" min="0.5" max="6" id="credits" name="credits" value="{{ course.credits if course else '3.0' }}" required>
+      </div>
+      <div class="form-group full">
+        <label for="title">Course Title *</label>
+        <input type="text" id="title" name="title" value="{{ course.title if course else '' }}" placeholder="e.g. Operating Systems" required>
+      </div>
+      <div class="form-group">
+        <label for="department_id">Department</label>
+        <select id="department_id" name="department_id">
+          {% for d in departments %}
+            <option value="{{ d.id }}" {% if course and course.department_id|string == d.id|string %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="semester">Semester</label>
+        <select id="semester" name="semester">
+          {% for sem in range(1, 9) %}
+            <option value="{{ sem }}" {% if course and course.semester|string == sem|string %}selected{% endif %}>Semester {{ sem }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group full">
+        <label for="teacher_id">Assigned Teacher</label>
+        <select id="teacher_id" name="teacher_id">
+          <option value="">— Unassigned (TBA) —</option>
+          {% for t in teachers %}
+            <option value="{{ t.id }}" {% if course and course.teacher_id|string == t.id|string %}selected{% endif %}>{{ t.full_name }} ({{ t.employee_id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group full">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3" placeholder="Brief syllabus summary">{{ course.description if course else '' }}</textarea>
+      </div>
+    </div>
+    <div class="actions-row" style="margin-top:22px;">
+      <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Create Course{% endif %}</button>
+      <a href="{{ url_for('courses_list') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

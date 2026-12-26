@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }}{% endblock %}
+{% block page_title %}{{ course.code }} — Course Details{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="section-header" style="margin-bottom:12px;">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <span class="badge badge-indigo mono">{{ course.code }}</span>
+        <span class="badge badge-neutral">{{ course.dept_code }} &bull; Semester {{ course.semester }} &bull; {{ course.credits }} Credits</span>
+      </div>
+      <h2 class="section-title">{{ course.title }}</h2>
+      <p>{{ course.description or 'No course description provided.' }}</p>
+    </div>
+    <div class="actions-row">
+      {% if current_user.role in ('admin', 'teacher') %}
+        <a href="{{ url_for('attendance_mark', course_id=course.id) }}" class="btn btn-primary">Take Attendance</a>
+        <a href="{{ url_for('grades_enter', course_id=course.id) }}" class="btn btn-secondary">Enter Grades</a>
+      {% endif %}
+      {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('course_edit', id=course.id) }}" class="btn btn-secondary">Edit</a>
+        <button type="button" class="btn btn-danger"
+                data-delete-url="{{ url_for('course_delete', id=course.id) }}"
+                data-delete-msg="Delete course {{ course.code }} ({{ course.title }})? All enrollments, attendance, and grades for this course will be removed.">Delete</button>
+      {% endif %}
+    </div>
+  </div>
+  <div class="info-grid" style="padding-top:14px;border-top:1px solid var(--border);">
+    <div class="info-item"><div class="k">Instructor</div><div class="v">{{ course.teacher_name or 'TBA' }}</div></div>
+    <div class="info-item"><div class="k">Instructor Email</div><div class="v">{{ course.teacher_email or '—' }}</div></div>
+    <div class="info-item"><div class="k">Total Enrollments</div><div class="v">{{ roster | length }}</div></div>
+  </div>
+</div>
+
+<div class="card card-flush">
+  <div class="card-header">
+    <h3 class="card-title">Enrolled Students Roster</h3>
+  </div>
+  {% if current_user.role == 'admin' %}
+  <form method="post" action="{{ url_for('enrollment_add') }}" style="padding:14px 20px;border-bottom:1px solid var(--border);background:var(--surface-muted);" class="filter-bar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="course_id" value="{{ course.id }}">
+    <input type="hidden" name="next" value="{{ url_for('course_detail', id=course.id) }}">
+    <div class="form-group grow">
+      <label for="student_id">Quick Enroll Student</label>
+      <select name="student_id" id="student_id" required>
+        <option value="">Select student...</option>
+        {% for s in available_students %}
+          <option value="{{ s.id }}">{{ s.student_id }} — {{ s.full_name }} ({{ s.dept_code }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="term">Term</label>
+      <input type="text" name="term" id="term" value="{{ current_term }}" required>
+    </div>
+    <button type="submit" class="btn btn-primary">+ Enroll Student</button>
+  </form>
+  {% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Student ID</th><th>Name</th><th>Term</th><th>Attendance</th><th>Marks</th><th>Grade</th>{% if current_user.role == 'admin' %}<th>Action</th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for r in roster %}
+        {% set att_pct = ((r.attended_classes / r.total_classes) * 100) | round(1) if r.total_classes else 0 %}
+        <tr>
+          <td class="mono">
+            {% if current_user.role in ('admin', 'teacher') %}
+              <a href="{{ url_for('student_detail', id=r.student_pk) }}">{{ r.student_id }}</a>
+            {% else %}
+              {{ r.student_id }}
+            {% endif %}
+          </td>
+          <td>{{ r.full_name }}</td>
+          <td>{{ r.term }}</td>
+          <td>{{ r.attended_classes or 0 }}/{{ r.total_classes or 0 }} ({{ att_pct }}%)</td>
+          <td class="mono">{{ "{:.1f}".format(r.total_marks) if r.total_marks is not none else '—' }}</td>
+          <td>
+            {% if r.letter_grade %}
+              <span class="badge {% if r.grade_point >= 3.5 %}badge-success{% elif r.grade_point >= 2.75 %}badge-info{% elif r.grade_point > 0 %}badge-warning{% else %}badge-danger{% endif %}">{{ r.letter_grade }}</span>
+            {% else %}
+              <span class="badge badge-neutral">Pending</span>
+            {% endif %}
+          </td>
+          {% if current_user.role == 'admin' %}
+          <td>
+            <form method="post" action="{{ url_for('enrollment_delete', id=r.enrollment_id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ url_for('course_detail', id=course.id) }}">
+              <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--danger);">Remove</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-state">No students enrolled in this course yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

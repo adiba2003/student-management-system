@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Account</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body style="background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;">
+  {% set selected_role = form.role if form and form.role else 'student' %}
+  <div class="card" style="max-width:680px;width:100%;padding:34px;box-shadow:var(--shadow-lg);">
+    <div style="margin-bottom:22px;">
+      <h2 style="margin:0 0 6px;font-size:23px;letter-spacing:-0.02em;">Create Account</h2>
+      <p style="margin:0;color:var(--text-muted);font-size:13.5px;">Select your role and fill in your details to get started.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="alerts-stack">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" class="alert-close" aria-label="Close">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" id="roleRegisterForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group" style="margin-bottom:18px;">
+        <label>Select Role</label>
+        <div class="role-selector">
+          <label class="role-option">
+            <input type="radio" name="role" value="student" {% if selected_role == 'student' %}checked{% endif %}>
+            <span class="role-option-title">Student</span>
+            <span class="role-option-desc">Courses, CGPA &amp; fees</span>
+          </label>
+          <label class="role-option">
+            <input type="radio" name="role" value="teacher" {% if selected_role == 'teacher' %}checked{% endif %}>
+            <span class="role-option-title">Teacher</span>
+            <span class="role-option-desc">Attendance &amp; grades</span>
+          </label>
+          <label class="role-option">
+            <input type="radio" name="role" value="admin" {% if selected_role == 'admin' %}checked{% endif %}>
+            <span class="role-option-title">Admin</span>
+            <span class="role-option-desc">Full system access</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <!-- Student-only ID -->
+        <div class="form-group" data-role-field="student">
+          <label for="student_id">Student ID *</label>
+          <input type="text" id="student_id" name="student_id" value="{{ form.student_id or '' }}" placeholder="e.g. 2026-CSE-001" data-required-for="student">
+        </div>
+
+        <!-- Teacher-only Employee ID -->
+        <div class="form-group" data-role-field="teacher">
+          <label for="employee_id">Employee ID *</label>
+          <input type="text" id="employee_id" name="employee_id" value="{{ form.employee_id or '' }}" placeholder="e.g. TCH-001" data-required-for="teacher">
+        </div>
+
+        <div class="form-group">
+          <label for="full_name">Full Name *</label>
+          <input type="text" id="full_name" name="full_name" value="{{ form.full_name or '' }}" placeholder="Your full name" required>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email *</label>
+          <input type="email" id="email" name="email" value="{{ form.email or '' }}" placeholder="you@example.com" required>
+        </div>
+
+        <div class="form-group" data-role-field="student teacher">
+          <label for="phone">Phone</label>
+          <input type="tel" id="phone" name="phone" value="{{ form.phone or '' }}" placeholder="+880 1XXX-XXXXXX">
+        </div>
+
+        <div class="form-group" data-role-field="student teacher">
+          <label for="department_id">Department</label>
+          <select id="department_id" name="department_id">
+            {% for d in departments %}
+              <option value="{{ d.id }}" {% if form.department_id|string == d.id|string %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Student-only fields -->
+        <div class="form-group" data-role-field="student">
+          <label for="semester">Semester</label>
+          <select id="semester" name="semester">
+            {% for sem in range(1, 9) %}
+              <option value="{{ sem }}" {% if form.semester|string == sem|string %}selected{% endif %}>Semester {{ sem }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" data-role-field="student">
+          <label for="batch">Batch Year</label>
+          <input type="text" id="batch" name="batch" value="{{ form.batch or '2026' }}">
+        </div>
+        <div class="form-group" data-role-field="student">
+          <label for="gender">Gender</label>
+          <select id="gender" name="gender">
+            <option value="Male" {% if form.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option value="Female" {% if form.gender == 'Female' %}selected{% endif %}>Female</option>
+            <option value="Other" {% if form.gender == 'Other' %}selected{% endif %}>Other</option>
+          </select>
+        </div>
+
+        <!-- Teacher-only field -->
+        <div class="form-group" data-role-field="teacher">
+          <label for="designation">Designation</label>
+          <select id="designation" name="designation">
+            {% for des in ['Lecturer', 'Senior Lecturer', 'Assistant Professor', 'Associate Professor', 'Professor'] %}
+              <option value="{{ des }}" {% if form.designation == des %}selected{% endif %}>{{ des }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label for="username">Username *</label>
+          <input type="text" id="username" name="username" value="{{ form.username or '' }}" placeholder="Choose a login username" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password (min 6 chars) *</label>
+          <input type="password" id="password" name="password" minlength="6" required>
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Confirm Password *</label>
+          <input type="password" id="confirm_password" name="confirm_password" minlength="6" required>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:22px;padding:10px 14px;font-size:14px;">
+        Create Account
+      </button>
+    </form>
+
+    <div style="margin-top:18px;text-align:center;font-size:13px;color:var(--text-muted);">
+      Already have an account? <a href="{{ url_for('login') }}" style="font-weight:600;">Sign in</a>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

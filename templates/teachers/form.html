@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Teacher{% else %}Add Teacher{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Teacher{% else %}Add Teacher{% endif %}{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2 class="section-title">{% if is_edit %}Update Faculty Member{% else %}Add Faculty Member{% endif %}</h2>
+    <p>Assign department, designation, and optional portal login.</p>
+  </div>
+  <a href="{{ url_for('teachers_list') }}" class="btn btn-secondary">&larr; Back</a>
+</div>
+
+<div class="card" style="max-width:780px;">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="employee_id">Employee ID *</label>
+        <input type="text" id="employee_id" name="employee_id" value="{{ teacher.employee_id if teacher else '' }}" placeholder="e.g. TCH-005" required>
+      </div>
+      <div class="form-group">
+        <label for="full_name">Full Name *</label>
+        <input type="text" id="full_name" name="full_name" value="{{ teacher.full_name if teacher else '' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email *</label>
+        <input type="email" id="email" name="email" value="{{ teacher.email if teacher else '' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" name="phone" value="{{ teacher.phone if teacher else '' }}">
+      </div>
+      <div class="form-group">
+        <label for="department_id">Department</label>
+        <select id="department_id" name="department_id">
+          {% for d in departments %}
+            <option value="{{ d.id }}" {% if teacher and teacher.department_id|string == d.id|string %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="designation">Designation</label>
+        <select id="designation" name="designation">
+          {% for des in ['Professor', 'Associate Professor', 'Assistant Professor', 'Lecturer', 'Senior Lecturer'] %}
+            <option value="{{ des }}" {% if teacher and teacher.designation == des %}selected{% endif %}>{{ des }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="joined_date">Joined Date</label>
+        <input type="date" id="joined_date" name="joined_date" value="{{ teacher.joined_date if teacher and teacher.joined_date else today_iso }}">
+      </div>
+      {% if not is_edit %}
+      <div class="form-group full">
+        <div class="checkbox-row">
+          <input type="checkbox" id="create_login" name="create_login" value="1" checked style="width:auto;">
+          <label for="create_login" style="margin:0;cursor:pointer;">Create Teacher login account (username = lowercase Employee ID)</label>
+        </div>
+      </div>
+      <div class="form-group" id="loginPasswordGroup">
+        <label for="login_password">Initial Password</label>
+        <input type="text" id="login_password" name="login_password" value="teacher123">
+      </div>
+      {% endif %}
+    </div>
+    <div class="actions-row" style="margin-top:22px;">
+      <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Add Teacher{% endif %}</button>
+      <a href="{{ url_for('teachers_list') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

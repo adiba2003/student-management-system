@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Access Denied{% endblock %}
+{% block page_title %}403 — Access Denied{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:520px;margin:40px auto;text-align:center;padding:40px;">
+  <div style="font-size:48px;font-weight:800;color:var(--danger);">403</div>
+  <h2 style="margin:8px 0;">Permission Denied</h2>
+  <p style="color:var(--text-muted);margin-bottom:22px;">
+    {{ message or "You do not have permission to view or modify this resource with your current role." }}
+  </p>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+{% endblock %}

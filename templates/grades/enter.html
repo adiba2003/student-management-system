@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Grades &amp; Marks{% endblock %}
+{% block page_title %}Grades &amp; Marks Entry{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2 class="section-title">Grades &amp; Automated CGPA</h2>
+    <p>Marks breakdown: Attendance (10) + Assignment (20) + Midterm (30) + Final (40) = 100.</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" class="filter-bar">
+    <div class="form-group grow">
+      <label for="course_id">Course</label>
+      <select id="course_id" name="course_id" required>
+        <option value="">Choose course...</option>
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>{{ c.code }} — {{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="term">Term</label>
+      <select id="term" name="term">
+        {% for t in terms %}
+          <option value="{{ t }}" {% if selected_term == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Load Students</button>
+  </form>
+</div>
+
+{% if selected_course %}
+<div class="card card-flush">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">{{ selected_course.code }} — {{ selected_course.title }}</h3>
+      <div style="font-size:12px;color:var(--text-muted);">{{ selected_term }} &bull; Grades auto-preview as you type</div>
+    </div>
+  </div>
+
+  {% if roster %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="course_id" value="{{ selected_course_id }}">
+    <input type="hidden" name="term" value="{{ selected_term }}">
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Student ID</th>
+            <th>Name</th>
+            <th>Att. (/10)</th>
+            <th>Assign. (/20)</th>
+            <th>Midterm (/30)</th>
+            <th>Final (/40)</th>
+            <th>Total</th>
+            <th>Grade</th>
+            <th>GP</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in roster %}
+          <tr class="grade-row">
+            <td class="mono">
+              <input type="hidden" name="enrollment_id" value="{{ r.enrollment_id }}">
+              {{ r.student_id }}
+            </td>
+            <td><strong>{{ r.full_name }}</strong></td>
+            <td><input type="number" step="0.5" min="0" max="10" class="mark-input" name="att_{{ r.enrollment_id }}" value="{{ r.attendance_marks if r.attendance_marks is not none else 0 }}"></td>
+            <td><input type="number" step="0.5" min="0" max="20" class="mark-input" name="asg_{{ r.enrollment_id }}" value="{{ r.assignment_marks if r.assignment_marks is not none else 0 }}"></td>
+            <td><input type="number" step="0.5" min="0" max="30" class="mark-input" name="mid_{{ r.enrollment_id }}" value="{{ r.midterm_marks if r.midterm_marks is not none else 0 }}"></td>
+            <td><input type="number" step="0.5" min="0" max="40" class="mark-input" name="fin_{{ r.enrollment_id }}" value="{{ r.final_marks if r.final_marks is not none else 0 }}"></td>
+            <td class="mono live-total">{{ "{:.1f}".format(r.total_marks) if r.total_marks is not none else '0.0' }}</td>
+            <td>
+              {% if r.letter_grade %}
+                <span class="badge live-letter {% if r.grade_point >= 3.5 %}badge-success{% elif r.grade_point >= 2.75 %}badge-info{% elif r.grade_point > 0 %}badge-warning{% else %}badge-danger{% endif %}">{{ r.letter_grade }}</span>
+              {% else %}
+                <span class="badge live-letter badge-danger">F</span>
+              {% endif %}
+            </td>
+            <td class="mono live-gp">{{ "{:.2f}".format(r.grade_point) if r.grade_point is not none else '0.00' }}</td>
+            <td><a href="{{ url_for('transcript', student_pk=r.student_pk) }}" class="btn btn-ghost btn-sm">Transcript</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;">
+      <button type="submit" class="btn btn-success">Save All Grades</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty-state">
+    <h3>No enrolled students found</h3>
+    <p>Enroll students in {{ selected_course.code }} for {{ selected_term }} to enter grades.</p>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 class="card-title" style="margin-bottom:10px;">University Grading Scale (4.00)</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;">
+    {% for min_m, letter, gp in grading_scale %}
+      <span class="badge badge-neutral mono">{{ letter }}: {{ min_m }}%+ ({{ "{:.2f}".format(gp) }})</span>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

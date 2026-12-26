@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Take Attendance{% endblock %}
+{% block page_title %}Take Attendance{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2 class="section-title">Daily Attendance Entry</h2>
+    <p>Select a course, term, and date to record or update student attendance.</p>
+  </div>
+  <a href="{{ url_for('attendance_report') }}" class="btn btn-secondary">View Reports</a>
+</div>
+
+<div class="card">
+  <form method="get" class="filter-bar">
+    <div class="form-group grow">
+      <label for="course_id">Course</label>
+      <select id="course_id" name="course_id" required>
+        <option value="">Choose course...</option>
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>{{ c.code }} — {{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="term">Term</label>
+      <select id="term" name="term">
+        {% for t in terms %}
+          <option value="{{ t }}" {% if selected_term == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date" value="{{ selected_date }}" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Load Roster</button>
+  </form>
+</div>
+
+{% if selected_course %}
+<div class="card card-flush">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">{{ selected_course.code }} — {{ selected_course.title }}</h3>
+      <div style="font-size:12px;color:var(--text-muted);">{{ selected_term }} &bull; Date: {{ selected_date }} &bull; {{ roster | length }} student(s)</div>
+    </div>
+    {% if roster %}
+    <div class="actions-row">
+      <button type="button" class="btn btn-secondary btn-sm" data-mark-all="Present">All Present</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-mark-all="Absent">All Absent</button>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if roster %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="course_id" value="{{ selected_course_id }}">
+    <input type="hidden" name="term" value="{{ selected_term }}">
+    <input type="hidden" name="date" value="{{ selected_date }}">
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Student ID</th><th>Student Name</th><th>Status</th><th>Remarks</th></tr>
+        </thead>
+        <tbody>
+          {% for r in roster %}
+          {% set current_st = r.existing_status or 'Present' %}
+          <tr>
+            <td class="mono">
+              <input type="hidden" name="enrollment_id" value="{{ r.enrollment_id }}">
+              {{ r.student_id }}
+            </td>
+            <td><strong>{{ r.full_name }}</strong></td>
+            <td>
+              <div class="att-toggle">
+                <label><input type="radio" name="status_{{ r.enrollment_id }}" value="Present" {% if current_st == 'Present' %}checked{% endif %}><span>Present</span></label>
+                <label><input type="radio" name="status_{{ r.enrollment_id }}" value="Late" {% if current_st == 'Late' %}checked{% endif %}><span>Late</span></label>
+                <label><input type="radio" name="status_{{ r.enrollment_id }}" value="Absent" {% if current_st == 'Absent' %}checked{% endif %}><span>Absent</span></label>
+              </div>
+            </td>
+            <td>
+              <input type="text" name="remarks_{{ r.enrollment_id }}" value="{{ r.existing_remarks or '' }}" placeholder="Optional note..." style="max-width:240px;">
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;">
+      <button type="submit" class="btn btn-success">Save Attendance</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty-state">
+    <h3>No enrolled students for this term</h3>
+    <p>Enroll students in {{ selected_course.code }} for {{ selected_term }} first.</p>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

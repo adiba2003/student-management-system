@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="profile-hero">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="profile-avatar">{{ student.full_name[0] | upper }}</div>
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="margin:0;font-size:21px;">{{ student.full_name }}</h2>
+          <span class="badge {% if student.status == 'Active' %}badge-success{% elif student.status == 'Graduated' %}badge-info{% else %}badge-warning{% endif %}">{{ student.status }}</span>
+        </div>
+        <div style="color:var(--text-muted);margin-top:4px;">
+          <span class="mono">{{ student.student_id }}</span> &bull; {{ student.dept_name or 'No Department' }} &bull; Semester {{ student.semester }}
+        </div>
+      </div>
+    </div>
+    <div class="actions-row">
+      <a href="{{ url_for('transcript', student_pk=student.id) }}" class="btn btn-primary">Academic Transcript</a>
+      {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('student_edit', id=student.id) }}" class="btn btn-secondary">Edit Profile</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="info-grid" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border);">
+    <div class="info-item"><div class="k">Email</div><div class="v">{{ student.email }}</div></div>
+    <div class="info-item"><div class="k">Phone</div><div class="v">{{ student.phone or '—' }}</div></div>
+    <div class="info-item"><div class="k">Gender</div><div class="v">{{ student.gender or '—' }}</div></div>
+    <div class="info-item"><div class="k">Date of Birth</div><div class="v">{{ student.date_of_birth or '—' }}</div></div>
+    <div class="info-item"><div class="k">Batch</div><div class="v">{{ student.batch or '—' }}</div></div>
+    <div class="info-item"><div class="k">Portal Username</div><div class="v mono">{{ student.username or 'Not created' }}</div></div>
+    <div class="info-item" style="grid-column:span 2;"><div class="k">Address</div><div class="v">{{ student.address or '—' }}</div></div>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div><div class="stat-label">CGPA</div><div class="stat-value">{{ "{:.2f}".format(cgpa_data.cgpa) }}</div><div class="stat-sub">Scale: 4.00</div></div>
+    <div class="stat-icon icon-indigo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Earned Credits</div><div class="stat-value">{{ "{:.1f}".format(cgpa_data.earned_credits) }}</div><div class="stat-sub">{{ enrolled_courses | length }} courses</div></div>
+    <div class="stat-icon icon-sky"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Attendance</div><div class="stat-value">{{ att_data.overall_pct }}%</div><div class="stat-sub">{{ att_data.attended }}/{{ att_data.total_classes }} classes</div></div>
+    <div class="stat-icon icon-emerald"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11 3 3L22 4"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Fee Balance</div><div class="stat-value">{{ currency }}{{ "{:,.0f}".format(fee_summary.balance) }}</div><div class="stat-sub">Paid {{ currency }}{{ "{:,.0f}".format(fee_summary.paid) }} / {{ currency }}{{ "{:,.0f}".format(fee_summary.due) }}</div></div>
+    <div class="stat-icon icon-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/></svg></div>
+  </div>
+</div>
+
+<!-- Enrolled Courses -->
+<div class="card card-flush">
+  <div class="card-header">
+    <h3 class="card-title">Enrolled Courses &amp; Grades</h3>
+  </div>
+  {% if current_user.role == 'admin' %}
+  <form method="post" action="{{ url_for('enrollment_add') }}" style="padding:14px 20px;border-bottom:1px solid var(--border);background:var(--surface-muted);" class="filter-bar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="student_id" value="{{ student.id }}">
+    <input type="hidden" name="next" value="{{ url_for('student_detail', id=student.id) }}">
+    <div class="form-group grow">
+      <label for="course_id">Enroll in Course</label>
+      <select name="course_id" id="course_id" required>
+        <option value="">Select a course...</option>
+        {% for c in all_courses %}
+          <option value="{{ c.id }}">{{ c.code }} — {{ c.title }} ({{ c.credits }} cr)</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="term">Term</label>
+      <input type="text" name="term" id="term" value="{{ current_term }}" required>
+    </div>
+    <button type="submit" class="btn btn-primary">+ Enroll</button>
+  </form>
+  {% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Course</th><th>Term</th><th>Teacher</th><th>Credits</th><th>Marks</th><th>Grade</th>{% if current_user.role == 'admin' %}<th>Action</th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for e in enrolled_courses %}
+        <tr>
+          <td><a href="{{ url_for('course_detail', id=e.course_id) }}"><strong>{{ e.code }}</strong></a><div style="font-size:12px;color:var(--text-muted);">{{ e.title }}</div></td>
+          <td>{{ e.term }}</td>
+          <td>{{ e.teacher_name or 'TBA' }}</td>
+          <td>{{ e.credits }}</td>
+          <td class="mono">{{ "{:.1f}".format(e.total_marks) if e.total_marks is not none else '—' }}</td>
+          <td>
+            {% if e.letter_grade %}
+              <span class="badge {% if e.grade_point >= 3.5 %}badge-success{% elif e.grade_point >= 2.75 %}badge-info{% elif e.grade_point > 0 %}badge-warning{% else %}badge-danger{% endif %}">{{ e.letter_grade }} ({{ "{:.2f}".format(e.grade_point) }})</span>
+            {% else %}
+              <span class="badge badge-neutral">Pending</span>
+            {% endif %}
+          </td>
+          {% if current_user.role == 'admin' %}
+          <td>
+            <form method="post" action="{{ url_for('enrollment_delete', id=e.enrollment_id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ url_for('student_detail', id=student.id) }}">
+              <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--danger);">Unenroll</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-state">No courses enrolled yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Attendance Breakdown & Fee History -->
+<div class="grid-2">
+  <div class="card card-flush">
+    <div class="card-header"><h3 class="card-title">Attendance Breakdown</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Course</th><th>P / L / A</th><th>%</th></tr></thead>
+        <tbody>
+          {% for c in att_data.courses %}
+          <tr>
+            <td><strong>{{ c.code }}</strong> <span style="font-size:12px;color:var(--text-muted);">({{ c.term }})</span></td>
+            <td class="mono">{{ c.present }} / {{ c.late }} / {{ c.absent }}</td>
+            <td style="min-width:120px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="progress"><div class="progress-bar {% if c.percentage >= 75 %}good{% elif c.percentage >= 60 %}warn{% else %}bad{% endif %}" style="width: {{ c.percentage }}%;"></div></div>
+                <span class="mono" style="width:44px;">{{ c.percentage }}%</span>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="empty-state">No attendance records yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if current_user.role in ('admin', 'student') %}
+  <div class="card card-flush">
+    <div class="card-header"><h3 class="card-title">Fee History</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Invoice</th><th>Category</th><th>Paid / Due</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for f in fees %}
+          <tr>
+            <td class="mono"><a href="{{ url_for('fee_receipt', id=f.id) }}">{{ f.invoice_no }}</a></td>
+            <td>{{ f.category }}</td>
+            <td class="mono">{{ currency }}{{ "{:,.0f}".format(f.amount_paid) }} / {{ currency }}{{ "{:,.0f}".format(f.amount_due) }}</td>
+            <td><span class="badge {% if f.status == 'Paid' %}badge-success{% elif f.status == 'Partial' %}badge-warning{% elif f.status == 'Overdue' %}badge-danger{% else %}badge-neutral{% endif %}">{{ f.status }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-state">No invoices found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

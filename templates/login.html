@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="login-page">
+    <section class="login-hero">
+      <div>
+        <h1>Smart Academic &amp; Student Management.</h1>
+        <p>
+          One unified portal for managing student records, course enrollments, daily attendance,
+          automated CGPA calculation, transcripts, and tuition fee tracking.
+        </p>
+
+        <div class="feature-pills">
+          <div class="feature-pill">Role-Based Access (Admin / Teacher / Student)</div>
+          <div class="feature-pill">Automated 4.00 CGPA &amp; Transcripts</div>
+          <div class="feature-pill">Live Daily Attendance Tracking</div>
+          <div class="feature-pill">Fee Invoices &amp; Printable Receipts</div>
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+    <section class="login-panel">
+      <div class="login-card">
+        <div style="margin-bottom:22px;">
+          <h2>Welcome back</h2>
+          <p style="margin:0;color:var(--text-muted);font-size:13.5px;">Sign in with your account credentials to continue.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+          <div class="alerts-stack">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" aria-label="Close">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('login', next=request.args.get('next')) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-group" style="margin-bottom:14px;">
+            <label for="username">Username or Email</label>
+            <input type="text" id="username" name="username" value="{{ username or '' }}" placeholder="Enter username or email" required autofocus>
+          </div>
+
+          <div class="form-group" style="margin-bottom:18px;">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" placeholder="Enter your password" required>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;padding:10px 14px;font-size:14px;">
+            Sign In
+          </button>
+        </form>
+
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);text-align:center;font-size:13px;color:var(--text-muted);">
+          Don't have an account? <a href="{{ url_for('register') }}" style="font-weight:600;">Create an account</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
