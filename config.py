@@ -6,7 +6,9 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "sms-dev-secret-change-in-prod-2026")
-    DATABASE = os.path.join(BASE_DIR, "instance", "sms.db")
+    DATABASE = os.environ.get("DATABASE_PATH") or (
+        "/tmp/sms.db" if os.environ.get("VERCEL") else os.path.join(BASE_DIR, "instance", "sms.db")
+    )
     APP_NAME = "Student Portal"
     INSTITUTION_NAME = ""
     CURRENT_TERM = "Fall 2026"
